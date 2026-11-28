@@ -5,7 +5,7 @@
 
 ## Purpose
 
-JSON-RPC and XML-RPC for the PRADO framework (4.4+), as a server-side web service and a client library. Extracted from the framework (`Prado\Web\Services` RPC, since PRADO 3.2) into a standalone composer extension for PRADO 4.4. Version **4.4.0** (tracks the PRADO `main` dev branch version).
+JSON-RPC and XML-RPC for the PRADO framework (4.3.3 and 4.4), as a server-side web service and a client library. Extracted from the framework (RPC since PRADO 3.2) into a standalone composer extension, because PRADO 4.3.3 and 4.4 remove the built-in classes. One code base supports both lines. The package has its own 1.x release line (latest tag `1.0.1`, next release **1.1.0**). `pradosoft/prado` `^4.3.3@dev` is a regular requirement, resolved from the sibling checkout `../prado`.
 
 ## Layout
 
@@ -30,10 +30,11 @@ The service reads `Content-Type`, picks `TJsonRpcProtocol` (`application/json`) 
 
 ## Call flow (client)
 
-`TRpcClient::create('json'|'xml', $url)` → `__call` encodes the method → HTTP POST via `THttpClient` → decode result, or throw `TRpcClientRequestException` (transport) / `TRpcClientResponseException` (fault).
+`TRpcClient::create('json'|'xml', $url)` → `__call` encodes the method → HTTP POST (`THttpClient` on PRADO 4.4, a PHP stream on 4.3) → decode result, or throw `TRpcClientRequestException` (transport) / `TRpcClientResponseException` (fault).
 
 ## Key facts
 
+- Dual-version: `src/` references no 4.4-only class (`TMediaType`, `THttpHeaderName`); the `MEDIA_TYPE` constants replace them. `TRpcService` skips CSRF validation on 4.3. `config/messages.txt` quotes placeholders as `"{0}"` so one file reads the same under 4.3 and 4.4.
 - XML-RPC uses the pure-PHP [`TXmlRpcCodec`](./src/IO/Rpc/TXmlRpcCodec.md); PHP's `xmlrpc` extension was removed from core in PHP 8.0.
 - `TRpcService::$protocolHandlers` holds FQNs (`TJsonRpcProtocol::class`), so the service dispatches under pure PSR-4; the class map is for app-facing short names only.
 - Internal component creation uses `Prado::createComponent()`, not `new` (exceptions excepted).

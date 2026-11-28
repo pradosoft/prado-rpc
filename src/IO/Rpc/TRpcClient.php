@@ -14,7 +14,6 @@ use Prado\IO\HttpClient\THttpClient;
 use Prado\IO\HttpClient\THttpClientException;
 use Prado\Prado;
 use Prado\TPropertyValue;
-use Prado\Web\THttpHeaderName;
 
 /**
  * TRpcClient class
@@ -61,10 +60,13 @@ use Prado\Web\THttpHeaderName;
  *
  * ## Transport
  *
- * The transport is a {@see \Prado\IO\HttpClient\THttpClient}, created on first
- * use by {@see getDownloader()}. Replace it with {@see setDownloader()} to set
+ * On PRADO 4.4 the transport is a {@see \Prado\IO\HttpClient\THttpClient}, created
+ * on first use by {@see getDownloader()}. Replace it with {@see setDownloader()} to set
  * timeouts, add headers, or wrap it in {@see \Prado\IO\HttpClient\TCachedHttpClient}
  * for response caching.
+ *
+ * PRADO 4.3 has no HTTP client, so the request is posted through a PHP stream
+ * ({@see performStreamRequest()}) unless a downloader has been set.
  *
  * ```php
  * $transport = \Prado\IO\HttpClient\THttpClient::create();
@@ -162,9 +164,13 @@ class TRpcClient extends \Prado\TApplicationComponent
 	 */
 	protected function performRequest(string $serverUrl, string $payload, string $mimeType): string
 	{
+		if ($this->_downloader === null && !self::getHasHttpClient()) {
+			return $this->performStreamRequest($serverUrl, $payload, $mimeType);
+		}
+
 		try {
 			$response = $this->getDownloader()->download('POST', $serverUrl, [
-				THttpHeaderName::ContentType => $mimeType,
+				'Content-Type' => $mimeType,
 			], $payload);
 		} catch (THttpClientException $e) {
 			throw new TRpcClientRequestException('Request failed ("' . $e->getMessage() . '")');
@@ -175,6 +181,87 @@ class TRpcClient extends \Prado\TApplicationComponent
 		}
 
 		return $response->getBody();
+	}
+
+	/**
+	 * Performs the HTTP POST request through a PHP stream.
+	 *
+	 * This is the transport on PRADO 4.3, which has no HTTP client. The HTTP status
+	 * is read from the response headers; a stream wrapper that reports no status,
+	 * such as `file://`, is taken as successful.
+	 *
+	 * @param string $serverUrl RPC server URL
+	 * @param string $payload encoded request body
+	 * @param string $mimeType Content-Type header value
+	 * @throws TRpcClientRequestException on transport failure or non-2xx HTTP response.
+	 * @return string raw response body
+	 * @since 1.1.0
+	 */
+	protected function performStreamRequest(string $serverUrl, string $payload, string $mimeType): string
+	{
+		$context = stream_context_create([
+			'http' => [
+				'method' => 'POST',
+				'header' => 'Content-Type: ' . $mimeType,
+				'content' => $payload,
+				'ignore_errors' => true,
+			],
+		]);
+
+		$error = null;
+		set_error_handler(function (int $errno, string $errstr) use (&$error): bool {
+			$error = $errstr;
+			return true;
+		});
+		try {
+			$stream = fopen($serverUrl, 'r', false, $context);
+			$body = $stream === false ? false : stream_get_contents($stream);
+			$headers = $stream === false ? null : (stream_get_meta_data($stream)['wrapper_data'] ?? null);
+		} finally {
+			if (isset($stream) && is_resource($stream)) {
+				fclose($stream);
+			}
+			restore_error_handler();
+		}
+		if ($body === false) {
+			throw new TRpcClientRequestException('Request failed ("' . ($error ?? 'unknown error') . '")');
+		}
+
+		$status = self::parseStatusCode(is_array($headers) ? $headers : null);
+		if ($status !== null && ($status < 200 || $status > 299)) {
+			throw new TRpcClientRequestException('Request failed ("HTTP ' . $status . '")');
+		}
+
+		return $body;
+	}
+
+	/**
+	 * Returns the HTTP status code of the last response in a list of stream response headers.
+	 * A redirect adds one status line per response, so the last status line is used.
+	 * @param ?array $headers the response headers of an HTTP stream, or null when there are none
+	 * @return ?int the status code, or null when the headers carry no status line
+	 * @since 1.1.0
+	 */
+	protected static function parseStatusCode(?array $headers): ?int
+	{
+		$status = null;
+		foreach ($headers ?? [] as $header) {
+			if (preg_match('#^HTTP/\S+\s+(\d{3})#', (string) $header, $match)) {
+				$status = (int) $match[1];
+			}
+		}
+		return $status;
+	}
+
+	/**
+	 * Returns whether the framework provides the HTTP client, {@see \Prado\IO\HttpClient\THttpClient}.
+	 * PRADO 4.4 provides it; PRADO 4.3 does not.
+	 * @return bool whether the HTTP client is available
+	 * @since 1.1.0
+	 */
+	public static function getHasHttpClient(): bool
+	{
+		return class_exists(THttpClient::class);
 	}
 
 	// getter/setter
@@ -213,11 +300,15 @@ class TRpcClient extends \Prado\TApplicationComponent
 
 	/**
 	 * Returns the HTTP transport, creating a default one on first access.
+	 * @throws TApplicationException when the framework has no HTTP client (PRADO 4.3).
 	 * @return THttpClient
 	 */
 	public function getDownloader(): THttpClient
 	{
 		if ($this->_downloader === null) {
+			if (!self::getHasHttpClient()) {
+				throw new TApplicationException('rpcclient_httpclient_unavailable');
+			}
 			$this->_downloader = THttpClient::create();
 		}
 		return $this->_downloader;

@@ -11,6 +11,12 @@
 ## Overview
 RPC client speaking XML-RPC. An unknown method call is encoded with `TXmlRpcCodec`, sent as `text/xml`, and the decoded `<methodResponse>` value is returned.
 
+## Core Members
+
+| Member | Description |
+|---|---|
+| `MEDIA_TYPE` | const, `@since 1.1.0`; `'text/xml'`, the request Content-Type. |
+
 ## Core Methods
 
 | Method | Description |

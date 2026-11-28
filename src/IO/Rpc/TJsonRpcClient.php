@@ -12,7 +12,6 @@ namespace Prado\IO\Rpc;
 use Prado\Exceptions\TInvalidDataValueException;
 use Prado\Prado;
 use Prado\Web\Javascripts\TJavaScript;
-use Prado\Web\TMediaType;
 
 /**
  * TJsonRpcClient class
@@ -38,6 +37,12 @@ use Prado\Web\TMediaType;
 class TJsonRpcClient extends TRpcClient
 {
 	/**
+	 * The media type of a JSON-RPC request.
+	 * @since 1.1.0
+	 */
+	public const MEDIA_TYPE = 'application/json';
+
+	/**
 	 * @var string JSON-RPC protocol version used for outgoing requests ('1.0' or '2.0')
 	 */
 	private $_version = '2.0';
@@ -53,7 +58,7 @@ class TJsonRpcClient extends TRpcClient
 	 */
 	public function __call($method, $parameters): mixed
 	{
-		$_response = $this->performRequest($this->getServerUrl(), $this->encodeRequest($method, $parameters), TMediaType::JSON);
+		$_response = $this->performRequest($this->getServerUrl(), $this->encodeRequest($method, $parameters), self::MEDIA_TYPE);
 
 		if ($this->getIsNotification()) {
 			return true;

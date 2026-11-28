@@ -15,6 +15,7 @@ Implements JSON-RPC 1.0 and 2.0 for `TRpcService`. The version is detected per r
 
 | Member | Description |
 |---|---|
+| `MEDIA_TYPE` | const, `@since 1.1.0`; `'application/json'`. |
 | `$_id` | request id of the current call; `null` for a notification. |
 | `$_requestVersion` | `'1.0'` or `'2.0'`, detected per request (default `'2.0'`). |
 
@@ -26,7 +27,7 @@ Implements JSON-RPC 1.0 and 2.0 for `TRpcService`. The version is detected per r
 | `createErrorResponse(TRpcException $e)` | Version-appropriate error envelope. |
 | `callApiMethod($name, $params)` | Override adding error code -32601 for an unknown method. |
 | `encode($data)` / `decode($data)` | `TJavaScript::jsonEncode` / `jsonDecode`. |
-| `createResponseHeaders($response)` | `application/json`, UTF-8. |
+| `createResponseHeaders($response)` | `MEDIA_TYPE` (`application/json`), UTF-8. |
 
 ## Protocol details
 

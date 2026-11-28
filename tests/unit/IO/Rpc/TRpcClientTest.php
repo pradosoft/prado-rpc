@@ -11,28 +11,31 @@ use Prado\IO\Rpc\TXmlRpcClient;
 
 // ── Mock HTTP transport ───────────────────────────────────────────────────────
 
-/**
- * Controllable THttpClient for TRpcClient transport tests.
- */
-class RpcMockHttpClient extends THttpClient
-{
-	public array $calls = [];
-	public ?THttpClientException $throwException = null;
-	public THttpClientResponse $response;
-
-	public function __construct(?THttpClientResponse $response = null)
+// PRADO 4.3 has no HTTP client, so the mock is declared only where THttpClient exists.
+if (class_exists(THttpClient::class)) {
+	/**
+	 * Controllable THttpClient for TRpcClient transport tests.
+	 */
+	class RpcMockHttpClient extends THttpClient
 	{
-		$this->response = $response ?? new THttpClientResponse(200, [], '');
-		parent::__construct();
-	}
+		public array $calls = [];
+		public ?THttpClientException $throwException = null;
+		public THttpClientResponse $response;
 
-	public function download(string $method, string $url, array $headers = [], ?string $body = null): THttpClientResponse
-	{
-		$this->calls[] = compact('method', 'url', 'headers', 'body');
-		if ($this->throwException !== null) {
-			throw $this->throwException;
+		public function __construct(?THttpClientResponse $response = null)
+		{
+			$this->response = $response ?? new THttpClientResponse(200, [], '');
+			parent::__construct();
 		}
-		return $this->response;
+
+		public function download(string $method, string $url, array $headers = [], ?string $body = null): THttpClientResponse
+		{
+			$this->calls[] = compact('method', 'url', 'headers', 'body');
+			if ($this->throwException !== null) {
+				throw $this->throwException;
+			}
+			return $this->response;
+		}
 	}
 }
 
@@ -80,6 +83,19 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 	protected function setUp(): void
 	{
 		$this->client = new TestableTRpcClient('http://example.test/rpc');
+	}
+
+	/**
+	 * Ends a test of the HTTP client transport on PRADO 4.3, which has no HTTP client,
+	 * after it has asserted that the downloader is unavailable there.
+	 */
+	private function requireHttpClient(): void
+	{
+		if (!TRpcClient::getHasHttpClient()) {
+			$this->expectException(TApplicationException::class);
+			$this->expectExceptionMessage('requires PRADO 4.4');
+			$this->client->getDownloader();
+		}
 	}
 
 	// ── Constructor ───────────────────────────────────────────────────────────
@@ -140,11 +156,13 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testGetDownloaderReturnsHttpClient(): void
 	{
+		$this->requireHttpClient();
 		$this->assertInstanceOf(THttpClient::class, $this->client->getDownloader());
 	}
 
 	public function testSetDownloaderReplacesDownloader(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient();
 		$this->client->setDownloader($mock);
 		$this->assertSame($mock, $this->client->getDownloader());
@@ -152,6 +170,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testGetDownloaderReturnsSameInstanceOnRepeatCalls(): void
 	{
+		$this->requireHttpClient();
 		$first = $this->client->getDownloader();
 		$second = $this->client->getDownloader();
 		$this->assertSame($first, $second);
@@ -223,6 +242,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestReturnsBodyOnSuccess(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient(new THttpClientResponse(200, [], 'response-body'));
 		$client = new ExposedTRpcClient('http://example.test/rpc');
 		$client->setDownloader($mock);
@@ -232,6 +252,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestSendsPostMethod(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient(new THttpClientResponse(200, [], ''));
 		$client = new ExposedTRpcClient('http://example.test/rpc');
 		$client->setDownloader($mock);
@@ -241,6 +262,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestSendsContentTypeHeader(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient(new THttpClientResponse(200, [], ''));
 		$client = new ExposedTRpcClient('http://example.test/rpc');
 		$client->setDownloader($mock);
@@ -250,6 +272,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestForwardsPayload(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient(new THttpClientResponse(200, [], ''));
 		$client = new ExposedTRpcClient('http://example.test/rpc');
 		$client->setDownloader($mock);
@@ -259,6 +282,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestThrowsOnTransportFailure(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient();
 		$mock->throwException = new THttpClientException('connection refused');
 		$client = new ExposedTRpcClient('http://example.test/rpc');
@@ -269,6 +293,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestThrowsOnHttpError(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient(new THttpClientResponse(503, [], 'Service Unavailable'));
 		$client = new ExposedTRpcClient('http://example.test/rpc');
 		$client->setDownloader($mock);
@@ -278,6 +303,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestThrowsExceptionMessageContainsStatusCode(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient(new THttpClientResponse(404, [], ''));
 		$client = new ExposedTRpcClient('http://example.test/rpc');
 		$client->setDownloader($mock);
@@ -291,6 +317,7 @@ class TRpcClientTest extends PHPUnit\Framework\TestCase
 
 	public function testPerformRequestThrowsOnRequestFailedMessage(): void
 	{
+		$this->requireHttpClient();
 		$mock = new RpcMockHttpClient();
 		$mock->throwException = new THttpClientException('timeout');
 		$client = new ExposedTRpcClient('http://example.test/rpc');

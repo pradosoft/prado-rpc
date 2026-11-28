@@ -10,7 +10,6 @@
 namespace Prado\IO\Rpc;
 
 use Prado\Prado;
-use Prado\Web\TMediaType;
 
 /**
  * TXmlRpcClient class
@@ -31,6 +30,12 @@ use Prado\Web\TMediaType;
  */
 class TXmlRpcClient extends TRpcClient
 {
+	/**
+	 * The media type of an XML-RPC request.
+	 * @since 1.1.0
+	 */
+	public const MEDIA_TYPE = 'text/xml';
+
 	// magics
 
 	/**
@@ -43,7 +48,7 @@ class TXmlRpcClient extends TRpcClient
 	public function __call($method, $parameters): mixed
 	{
 		// send request
-		$_response = $this->performRequest($this->getServerUrl(), $this->encodeRequest($method, $parameters), TMediaType::XML_TEXT);
+		$_response = $this->performRequest($this->getServerUrl(), $this->encodeRequest($method, $parameters), self::MEDIA_TYPE);
 
 		// skip response handling if the request was just a notification request
 		if ($this->getIsNotification()) {

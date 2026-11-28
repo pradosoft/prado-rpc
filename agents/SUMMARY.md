@@ -1,6 +1,6 @@
 # prado-rpc — Minimum Viable Context
 
-Composer extension `pradosoft/prado-rpc` · version `4.4.0` (tracks the PRADO `main` dev branch version) · PHP 8.1+ · PSR-4 `Prado\` → `src`. Adds JSON-RPC (1.0/2.0) and XML-RPC to PRADO 4.4 as a server service and a client library. Extracted from the framework; namespaces unchanged.
+Composer extension `pradosoft/prado-rpc` · own 1.x release line (latest tag `1.0.1`, next release `1.1.0`) · PHP 8.1+ · PSR-4 `Prado\` → `src`. Adds JSON-RPC (1.0/2.0) and XML-RPC to PRADO 4.3.3 and 4.4 as a server service and a client library, from one code base. Extracted from the framework. Server namespace unchanged; clients moved from `Prado\Util` (PRADO 4.3) to `Prado\IO\Rpc`. `pradosoft/prado` `^4.3.3@dev` is a regular requirement, resolved from the sibling checkout `../prado`.
 
 **Integration** is declarative via `composer.json` `extra.prado`: `class-map` → `config/classes.json` (short name → FQN) and `error-messages` → `config/messages.txt` (`rpc*` codes). No bootstrap module.
 
