@@ -15,6 +15,7 @@ RPC client speaking JSON-RPC 2.0 by default; `setVersion('1.0')` switches to JSO
 
 | Member | Description |
 |---|---|
+| `MEDIA_TYPE` | const, `@since 1.1.0`; `'application/json'`, the request Content-Type. |
 | `$_version` | outgoing protocol version, `'2.0'` (default) or `'1.0'`. |
 
 ## Core Methods

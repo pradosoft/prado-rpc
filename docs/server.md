@@ -36,6 +36,8 @@ PHP configuration form:
 
 The provider is selected per request by its `id` (the service parameter), so a single service can host several providers.
 
+The provider class and the optional `server` class resolve through `Prado::usingClass()` (dot-notation, short class name, or loaded class). A namespaced class that is not loaded yet, such as a Composer-autoloaded one, is autoloaded as a fallback. The default server is `Prado\Web\Services\TRpcServer`.
+
 ## Writing an API provider
 
 Subclass `TRpcApiProvider` and return a method registry from `registerMethods()`. Each entry maps a public RPC method name to a PHP callable.
@@ -112,7 +114,7 @@ class AuditingRpcServer extends TRpcServer
 
 ## How a request is handled
 
-1. `TRpcService::run()` refuses a request without a valid CSRF token when `EnableCsrfValidation` is on (off by default), then resolves the provider id, checks the method is POST, and reads the `Content-Type`.
+1. `TRpcService::run()` refuses a request without a valid CSRF token when `EnableCsrfValidation` is on (off by default), then resolves the provider id, checks the method is POST, and reads the `Content-Type`. `EnableCsrfValidation` exists only on PRADO 4.4; on PRADO 4.3 the check is skipped. A non-POST request returns HTTP 405 with an `Allow: POST` header.
 2. The `Content-Type` selects `TJsonRpcProtocol` or `TXmlRpcProtocol`; an unsupported type returns HTTP 415.
 3. The provider is instantiated with a `TRpcServer`, which registers every method from `registerMethods()`.
 4. `TRpcServer::processRequest()` reads the request body and hands it to the protocol.

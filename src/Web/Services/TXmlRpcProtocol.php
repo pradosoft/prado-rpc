@@ -11,7 +11,6 @@ namespace Prado\Web\Services;
 
 use Prado\Exceptions\THttpException;
 use Prado\IO\Rpc\TXmlRpcCodec;
-use Prado\Web\TMediaType;
 
 /**
  * TXmlRpcProtocol class
@@ -24,6 +23,12 @@ use Prado\Web\TMediaType;
  */
 class TXmlRpcProtocol extends TRpcProtocol
 {
+	/**
+	 * The media type of an XML-RPC request and response.
+	 * @since 1.1.0
+	 */
+	public const MEDIA_TYPE = 'text/xml';
+
 	/**
 	 * Handles the RPC request.
 	 * @param string $requestPayload raw XML-RPC methodCall document
@@ -62,7 +67,7 @@ class TXmlRpcProtocol extends TRpcProtocol
 	 */
 	public function createResponseHeaders($response)
 	{
-		$response->setContentType(TMediaType::XML_TEXT);
+		$response->setContentType(self::MEDIA_TYPE);
 		$response->setCharset('UTF-8');
 	}
 

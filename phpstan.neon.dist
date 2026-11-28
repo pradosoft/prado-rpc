@@ -5,6 +5,14 @@ parameters:
         - tests/test_tools/phpstan-bootstrap.php
     paths:
         - src
+    # PRADO 4.3 has no HTTP client. TRpcClient uses THttpClient only where the framework
+    # provides it (PRADO 4.4) and posts through a PHP stream otherwise.
+    reportUnmatchedIgnoredErrors: false
+    ignoreErrors:
+        -
+            identifier: class.notFound
+            message: '#Prado\\IO\\HttpClient\\THttpClient(Exception)?\b#'
+            path: src/IO/Rpc/TRpcClient.php
 
 services:
     -
