@@ -53,7 +53,7 @@ Request flow: `TRpcService → TRpcServer → TRpcProtocol → TRpcApiProvider`
 
 | Class | Role |
 |---|---|
-| `TRpcClient` | Base client: `create()` factory (`'json'`/`'xml'`, case-insensitive), HTTP POST (`Prado\IO\HttpClient\THttpClient` on PRADO 4.4, a PHP stream on 4.3), notification mode |
+| `TRpcClient` | Base client: `create()` factory (`'json'`/`'xml'`, case-insensitive), HTTP POST (a PSR-18 `HttpClient`, `Prado\IO\HttpClient\THttpClient` by default, on PRADO 4.4; a PHP stream on 4.3), notification mode |
 | `TJsonRpcClient` | JSON-RPC 2.0 by default; `setVersion('1.0')` for JSON-RPC 1.0 |
 | `TXmlRpcClient` | XML-RPC |
 | `TXmlRpcCodec` | `final` XML-RPC value encoder/decoder (shared by client and server protocol) |
@@ -61,15 +61,15 @@ Request flow: `TRpcService → TRpcServer → TRpcProtocol → TRpcApiProvider`
 | `TRpcClientRequestException` | Transport-level failure (connect error, non-2xx status) |
 | `TRpcClientResponseException` | Server fault or unparseable response |
 
-Remote methods are invoked through `__call`, so a client call reads like a native method call. On PRADO 4.4 the HTTP transport is pluggable via `setDownloader()` (any `THttpClient`, including `TCachedHttpClient`). PRADO 4.3 has no HTTP client: `performRequest()` calls the protected `performStreamRequest()`, `getDownloader()` throws `TApplicationException` (`rpcclient_httpclient_unavailable`), and `setDownloader()` needs 4.4. `TRpcClient::getHasHttpClient()` reports which applies. `parseStatusCode()` (protected, static) reads the last HTTP status line of the stream headers.
+Remote methods are invoked through `__call`, so a client call reads like a native method call. On PRADO 4.4 the HTTP transport is pluggable via `setHttpClient()` (any PSR-18 `ClientInterface`, including `TCachedHttpClient`; null restores the default). `performRequest()` sends a `Prado\IO\Http\TRequest` through `sendRequest()`, and a `ClientExceptionInterface` or a non-2xx status throws `TRpcClientRequestException`. `getDownloader()` / `setDownloader()` shipped in 1.0 and are deprecated aliases. PRADO 4.3 has no HTTP client: `performRequest()` calls the protected `performStreamRequest()`, and `getHttpClient()` / `setHttpClient()` throw `TApplicationException` (`rpcclient_httpclient_unavailable`). `TRpcClient::getHasHttpClient()` reports which applies: it is true when `THttpClient` implements `Psr\Http\Client\ClientInterface`. `parseStatusCode()` (protected, static) reads the last HTTP status line of the stream headers.
 
 ### Dual-version support (PRADO 4.3.3 and 4.4.0)
 
-- Do not reference 4.4-only classes (`TMediaType`, `THttpHeaderName`) in `src/`. Use the `MEDIA_TYPE` constants on `TJsonRpcProtocol`, `TXmlRpcProtocol`, `TJsonRpcClient`, and `TXmlRpcClient`.
+- Do not reference 4.4-only classes (`TMediaType`, `THttpHeaderName`) in `src/`. `TRpcClient` uses `THttpClient`, `TRequest`, and the `Psr\Http\Client` interfaces only when `getHasHttpClient()` is true. Use the `MEDIA_TYPE` constants on `TJsonRpcProtocol`, `TXmlRpcProtocol`, `TJsonRpcClient`, and `TXmlRpcClient`.
 - `TRpcService::run()` calls `ensureCsrfToken()` only when it exists (`EnableCsrfValidation` is PRADO 4.4).
 - `TRpcService::resolveClass()` falls back to autoloading for a namespaced class that `Prado::usingClass()` does not return (null when not yet loaded).
 - The 405 response sends `Allow: POST` through `appendHeader('Allow: POST')`.
-- `phpstan.neon.dist` ignores the `THttpClient` `class.notFound` errors in `TRpcClient.php`, which appear against PRADO 4.3.
+- `phpstan.neon.dist` ignores the `class.notFound` errors for `THttpClient`, `TRequest`, and the `Psr\Http` interfaces in `TRpcClient.php`, which appear against PRADO 4.3.
 
 ## Naming Conventions
 
@@ -98,7 +98,7 @@ Remote methods are invoked through `__call`, so a client call reads like a nativ
 ## Testing
 
 - **Unit** (`tests/unit`, `composer unittest`) — self-contained PHPUnit tests; no `TApplication` is created. Protocol tests drive encode/decode round-trips; service tests exercise configuration parsing, including provider classes autoloaded from `tests/unit/Web/Services/Fixtures/`.
-- **Client transport tests** start a local PHP built-in web server routed by `tests/test_tools/rpc_echo_router.php` (query `status=`, `redirect=`, `reply=json|xml`, or an echo of the request). `TRpcClientStreamTransportTest` covers `performStreamRequest()` and `parseStatusCode()`. Tests that need `THttpClient` inject a mock on PRADO 4.4; on PRADO 4.3 the corresponding tests assert the 4.3 behavior (`getDownloader()` throws) instead of skipping.
+- **Client transport tests** start a local PHP built-in web server routed by `tests/test_tools/rpc_echo_router.php` (query `status=`, `redirect=`, `reply=json|xml`, or an echo of the request). `TRpcClientStreamTransportTest` covers `performStreamRequest()` and `parseStatusCode()`. Tests that need the HTTP client inject a recording PSR-18 mock (`RpcMockHttpClient`) on PRADO 4.4; on PRADO 4.3 the corresponding tests assert the 4.3 behavior (`getHttpClient()` throws) instead of skipping.
 - **No skips.** CI fails the build on any skipped test, so a test must run on both PRADO lines.
 - The bootstrap (`tests/test_tools/phpunit_bootstrap.php`) loads composer's autoloader and registers `config/messages.txt` directly. In a running application `TApplicationConfiguration` registers it from `extra.prado.error-messages` instead; standalone tests have no `TApplication`, so the bootstrap stands in.
 - New code includes tests for typical **and** edge cases, and for error/exception paths. Tests are isolated (no shared state).

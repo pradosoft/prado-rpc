@@ -40,9 +40,11 @@ Code that referenced the short class names through Prado's class map (for exampl
 
 ### The transport is now the PRADO HTTP client (PRADO 4.4)
 
-On PRADO 4.4, `TRpcClient` performs its HTTP POST through `Prado\IO\HttpClient\THttpClient` rather than cURL directly. Replace the transport with `setDownloader()` to set timeouts or enable caching. See the [client guide](client.md#transport).
+On PRADO 4.4, `TRpcClient` performs its HTTP POST through a PSR-18 client, `Prado\IO\HttpClient\THttpClient` by default, rather than cURL directly. Replace the transport with `setHttpClient()` to set timeouts, enable caching, or use another PSR-18 client. See the [client guide](client.md#transport).
 
-PRADO 4.3 has no HTTP client. There the client posts through a PHP stream. `setDownloader()` needs PRADO 4.4, and `getDownloader()` throws a `TApplicationException` (`rpcclient_httpclient_unavailable`) on PRADO 4.3.
+PRADO 4.3 has no HTTP client. There the client posts through a PHP stream, and `getHttpClient()` and `setHttpClient()` throw a `TApplicationException` (`rpcclient_httpclient_unavailable`).
+
+Package 1.0.x named the transport `getDownloader()` / `setDownloader()` and took a `THttpClient` with a `download()` method. Both remain as deprecated aliases of `getHttpClient()` / `setHttpClient()`. A custom transport implements `Psr\Http\Client\ClientInterface`.
 
 ### XML-RPC no longer needs the `xmlrpc` extension
 
@@ -70,7 +72,7 @@ The steps: `composer require pradosoft/prado-rpc`, change the client `use` state
 
 ## Migrating to PRADO 4.4
 
-The same package version works on PRADO 4.4, so no change is needed when the framework upgrades. The HTTP client transport and `setDownloader()` become available, and a `TRpcService` honors `EnableCsrfValidation` (inherited from `TService`, off by default).
+The same package version works on PRADO 4.4, so no change is needed when the framework upgrades. The PSR-18 HTTP client transport and `setHttpClient()` become available, and a `TRpcService` honors `EnableCsrfValidation` (inherited from `TService`, off by default).
 
 ## Verifying the move
 

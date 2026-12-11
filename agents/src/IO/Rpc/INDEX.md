@@ -13,7 +13,7 @@ The client side of prado-rpc and the shared XML-RPC codec. Namespace `Prado\IO\R
 
 ## Classes
 
-- **[TRpcClient](./TRpcClient.md)** — base client. `create()` factory (`'json'`/`'xml'`); `performRequest()` POSTs via `THttpClient` (PRADO 4.4) or `performStreamRequest()` (PRADO 4.3); `getHasHttpClient()`; notification mode; pluggable transport on 4.4 (`setDownloader()`).
+- **[TRpcClient](./TRpcClient.md)** — base client. `create()` factory (`'json'`/`'xml'`); `performRequest()` POSTs via a PSR-18 `HttpClient` (PRADO 4.4) or `performStreamRequest()` (PRADO 4.3); `getHasHttpClient()`; notification mode; pluggable transport on 4.4 (`setHttpClient()`).
 - **[TJsonRpcClient](./TJsonRpcClient.md)** — JSON-RPC 2.0 by default; `setVersion('1.0')` for 1.0; `MEDIA_TYPE` = `application/json`. `__call` encodes the request and decodes `result`/`error`.
 - **[TXmlRpcClient](./TXmlRpcClient.md)** — XML-RPC; `MEDIA_TYPE` = `text/xml`. `__call` encodes via `TXmlRpcCodec` and decodes the response or fault.
 - **[TXmlRpcCodec](./TXmlRpcCodec.md)** — `final` pure-PHP XML-RPC encoder/decoder. Replaces PHP's `xmlrpc` extension (removed from core in 8.0). Static API.
@@ -23,7 +23,7 @@ The client side of prado-rpc and the shared XML-RPC codec. Namespace `Prado\IO\R
 
 ## Gotchas
 
-- `getDownloader()` lazily creates a `THttpClient`; inject a mock or a configured transport with `setDownloader()`. Both need PRADO 4.4: on 4.3, `getDownloader()` throws `TApplicationException` (`rpcclient_httpclient_unavailable`) and no downloader means the stream transport.
+- `getHttpClient()` lazily creates a `THttpClient`; inject a PSR-18 mock or a configured transport with `setHttpClient()`. Both need PRADO 4.4: on 4.3 they throw `TApplicationException` (`rpcclient_httpclient_unavailable`) and the client uses the stream transport. `getDownloader()` / `setDownloader()` are deprecated aliases.
 - `TRpcClient::getHasHttpClient()` is `class_exists(THttpClient::class)`; it selects the transport.
 - Notification mode is sticky: once `setIsNotification(true)`, every call returns `true` until set back to `false`.
 - `TXmlRpcCodec` reports XML parse failures as a `false` return, not an exception; `libxml` errors are suppressed during parse.

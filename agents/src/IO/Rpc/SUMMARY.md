@@ -4,7 +4,7 @@ Client side of prado-rpc plus the shared XML-RPC codec. Namespace `Prado\IO\Rpc`
 
 ## Classes
 
-- **`TRpcClient`** — base client; `create()` factory, `performRequest()` POST via `THttpClient` (4.4) or `performStreamRequest()` (4.3), `getHasHttpClient()`, notification mode, `setDownloader()` transport (4.4).
+- **`TRpcClient`** — base client; `create()` factory, `performRequest()` POST via a PSR-18 `HttpClient` (4.4) or `performStreamRequest()` (4.3), `getHasHttpClient()`, notification mode, `setHttpClient()` transport (4.4).
 - **`TJsonRpcClient`** — JSON-RPC 2.0 default; `setVersion('1.0')`; `MEDIA_TYPE`; `__call` decodes `result`/`error`.
 - **`TXmlRpcClient`** — XML-RPC via `TXmlRpcCodec`; `MEDIA_TYPE`; `__call` decodes response or fault.
 - **`TXmlRpcCodec`** — `final` static pure-PHP XML-RPC encoder/decoder; replaces PHP's removed `xmlrpc` extension; parse failure → `false`.

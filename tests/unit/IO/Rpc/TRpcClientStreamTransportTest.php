@@ -165,7 +165,7 @@ class TRpcClientStreamTransportTest extends PHPUnit\Framework\TestCase
 
 	public function testHasHttpClientMatchesTheFramework(): void
 	{
-		$this->assertSame(class_exists(THttpClient::class), TRpcClient::getHasHttpClient());
+		$this->assertSame(is_a(THttpClient::class, \Psr\Http\Client\ClientInterface::class, true), TRpcClient::getHasHttpClient());
 	}
 
 	public function testPerformRequestPostsThroughTheDefaultTransport(): void

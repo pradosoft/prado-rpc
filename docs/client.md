@@ -61,14 +61,14 @@ $client->setIsNotification(false);           // back to normal calls
 
 ## Transport
 
-On PRADO 4.4 the transport is a `Prado\IO\HttpClient\THttpClient`, created on first use. Replace it to set timeouts, add headers, or enable caching.
+On PRADO 4.4 the transport is a PSR-18 client (`Psr\Http\Client\ClientInterface`). `getHttpClient()` creates a `Prado\IO\HttpClient\THttpClient` on first use. Replace it with `setHttpClient()` to set timeouts, add headers, enable caching, or use another PSR-18 client; `setHttpClient(null)` restores the default.
 
 ```php
 use Prado\IO\HttpClient\THttpClient;
 
-$transport = THttpClient::create();
+$transport = new THttpClient();
 $transport->setTimeout(5);
-$client->setDownloader($transport);
+$client->setHttpClient($transport);
 ```
 
 Response caching wraps the transport in `TCachedHttpClient`:
@@ -76,25 +76,29 @@ Response caching wraps the transport in `TCachedHttpClient`:
 ```php
 use Prado\IO\HttpClient\TCachedHttpClient;
 
-$client->setDownloader(new TCachedHttpClient(THttpClient::create(), $cache, 300));
+$client->setHttpClient(new TCachedHttpClient(new THttpClient(), $cache, 300));
 ```
+
+The request is a `Prado\IO\Http\TRequest` with a `Content-Type` header. A client exception (`Psr\Http\Client\ClientExceptionInterface`) and a response status outside 2xx both throw `TRpcClientRequestException`.
+
+`getDownloader()` and `setDownloader()` are deprecated aliases of `getHttpClient()` and `setHttpClient()`.
 
 Note that RPC calls are HTTP POST requests; a caching transport caches per the rules of its implementation, so apply it only to idempotent calls.
 
 ### PRADO 4.3
 
-PRADO 4.3 has no HTTP client, so `THttpClient` and `TCachedHttpClient` do not exist there. With no downloader set, the client posts through a PHP stream (`performStreamRequest()`, protected):
+PRADO 4.3 has no HTTP client, so `THttpClient` and `TCachedHttpClient` do not exist there. The client posts through a PHP stream (`performStreamRequest()`, protected):
 
 - A connection failure throws `TRpcClientRequestException` with `Request failed ("<PHP warning>")`.
 - A non-2xx HTTP status throws `TRpcClientRequestException` with `Request failed ("HTTP <code>")`. After redirects, the status of the last response applies.
 - A stream that reports no HTTP status, such as `data://` or `file://`, is taken as success.
-- `getDownloader()` throws a `TApplicationException` (`rpcclient_httpclient_unavailable`), and `setDownloader()` needs PRADO 4.4.
+- `getHttpClient()` and `setHttpClient()` throw a `TApplicationException` (`rpcclient_httpclient_unavailable`).
 
-`TRpcClient::getHasHttpClient()` returns whether the framework provides `THttpClient`:
+`TRpcClient::getHasHttpClient()` returns whether the framework provides the PSR-18 `THttpClient`:
 
 ```php
 if (TRpcClient::getHasHttpClient()) {
-    $client->setDownloader($transport);
+    $client->setHttpClient($transport);
 }
 ```
 
@@ -134,7 +138,7 @@ $xml->storeFile('report.pdf', new TXmlRpcBase64(file_get_contents('/path/report.
 
 ## Full example
 
-This example sets a downloader, so it needs PRADO 4.4. On PRADO 4.3, omit the `$transport` lines.
+This example sets the HttpClient, so it needs PRADO 4.4. On PRADO 4.3, omit the `$transport` lines.
 
 ```php
 use Prado\IO\HttpClient\THttpClient;
@@ -144,9 +148,9 @@ use Prado\IO\Rpc\TRpcClientResponseException;
 
 $client = TRpcClient::create('json', 'https://api.example.com/rpc');
 
-$transport = THttpClient::create();
+$transport = new THttpClient();
 $transport->setTimeout(10);
-$client->setDownloader($transport);
+$client->setHttpClient($transport);
 
 try {
     $customer = $client->getCustomer(42);

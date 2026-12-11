@@ -1,5 +1,5 @@
 rpcclient_unsupported_handler			= RPC client type "{0}" is not supported; valid types are 'json' and 'xml'.
-rpcclient_httpclient_unavailable		= The RPC client downloader needs the PRADO HTTP client, Prado\IO\HttpClient\THttpClient, which requires PRADO 4.4.
+rpcclient_httpclient_unavailable		= The RPC client HttpClient needs the PRADO HTTP client, Prado\IO\HttpClient\THttpClient, which requires PRADO 4.4.
 rpcclient_unsupported_version			= JSON-RPC version "{0}" is not supported; valid versions are '1.0' and '2.0'.
 rpcservice_apiprovider_required			= RPC API provider "{0}" requires a 'class' property.
 rpcservice_apiprovider_invalid			= RPC API provider class "{0}" of provider "{1}" must extend Prado\Web\Services\TRpcApiProvider.

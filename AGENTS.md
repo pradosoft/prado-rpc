@@ -34,7 +34,7 @@
 - `@since` records the version that introduced the class or method: classes extracted from the framework carry `@since 3.2.0` (per the framework git history; the framework docblocks said `@since 3.2`), `TXmlRpcCodec` and `TXmlRpcBase64` carry `@since 4.4.0`. New code uses the next package release (`1.1.0`). The package has its own 1.x release line and does not track the PRADO version.
 
 ### Compatibility
-- One code base supports PRADO 4.3.3 and 4.4.0. Do not reference 4.4-only classes in `src/` (`TMediaType`, `THttpHeaderName`); `THttpClient` is used only when `TRpcClient::getHasHttpClient()` is true, and the client posts through a PHP stream otherwise.
+- One code base supports PRADO 4.3.3 and 4.4.0. Do not reference 4.4-only classes in `src/` (`TMediaType`, `THttpHeaderName`); `THttpClient`, `TRequest`, and the `Psr\Http\Client` interfaces are used only when `TRpcClient::getHasHttpClient()` is true, and the client posts through a PHP stream otherwise.
 - The server API (class names, namespaces, signatures) matches what shipped in the PRADO framework. The clients moved from `Prado\Util` (PRADO 4.3) to `Prado\IO\Rpc`.
 - Message placeholders in `config/messages.txt` use double quotes (`"{0}"`), not the ICU-escaped `''{0}''`.
 - Integration is declared in `composer.json` under `extra.prado`: `class-map` → `config/classes.json` (short Prado name → FQN, keeping `class="TRpcService"` working) and `error-messages` → `config/messages.txt` (the `rpc*` codes). No bootstrap module; both load system-wide for any consuming application. Add a `config/classes.json` entry whenever a new public class is added.

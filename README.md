@@ -5,7 +5,7 @@
 
 This package adds JSON-RPC and XML-RPC support to the [PRADO PHP Framework](https://github.com/pradosoft/prado) (4.3.3 and 4.4), and it covers both sides of the conversation: a service you plug into your application to expose an API, and client classes for calling RPC servers from PHP.
 
-On the server, `TRpcService` takes incoming HTTP POST requests and routes them to your API providers, speaking JSON-RPC 1.0/2.0 (`application/json`) or XML-RPC (`text/xml`) depending on the request's Content-Type. On the client, `TRpcClient` and its subclasses ride on the PRADO HTTP client (`Prado\IO\HttpClient`) on PRADO 4.4, so you can swap the transport or add caching without touching your calling code. PRADO 4.3 has no HTTP client, so there the client posts through a PHP stream.
+On the server, `TRpcService` takes incoming HTTP POST requests and routes them to your API providers, speaking JSON-RPC 1.0/2.0 (`application/json`) or XML-RPC (`text/xml`) depending on the request's Content-Type. On the client, `TRpcClient` and its subclasses ride on a PSR-18 HTTP client (`Prado\IO\HttpClient\THttpClient` by default) on PRADO 4.4, so you can swap the transport or add caching without touching your calling code. PRADO 4.3 has no HTTP client, so there the client posts through a PHP stream.
 
 One code base supports both PRADO 4.3.3 and PRADO 4.4.0. PRADO 4.3.3 removes its own built-in RPC classes, so an application on either line that uses RPC requires this package.
 
@@ -135,7 +135,7 @@ $notify = TRpcClient::create('json', 'https://host/rpc', true); // notification 
 
 A client in notification mode fires requests and ignores the responses. JSON-RPC 2.0 notifications omit the `id` member entirely; 1.0 sends `"id": null`.
 
-When things go wrong you get one of two exceptions: `TRpcClientRequestException` for transport failures (connection errors, non-2xx responses) and `TRpcClientResponseException` for server faults or responses that won't parse. And if the default HTTP transport doesn't suit you, `setDownloader()` accepts any `Prado\IO\HttpClient\THttpClient`, including the caching wrapper. That needs PRADO 4.4: on PRADO 4.3 the client posts through a PHP stream and `setDownloader()` is unavailable. `TRpcClient::getHasHttpClient()` reports which transport applies. More in the [client guide](docs/client.md).
+When things go wrong you get one of two exceptions: `TRpcClientRequestException` for transport failures (connection errors, non-2xx responses) and `TRpcClientResponseException` for server faults or responses that won't parse. And if the default HTTP transport doesn't suit you, `setHttpClient()` accepts any PSR-18 `ClientInterface`, including `TCachedHttpClient`. That needs PRADO 4.4: on PRADO 4.3 the client posts through a PHP stream and `setHttpClient()` is unavailable. `TRpcClient::getHasHttpClient()` reports which transport applies. More in the [client guide](docs/client.md).
 
 ## XML-RPC on PHP 8
 
@@ -152,7 +152,7 @@ PHP dropped the bundled `xmlrpc` extension in 8.0, which left XML-RPC users hunt
 | `Prado\Web\Services\TXmlRpcProtocol` | XML-RPC |
 | `Prado\Web\Services\TRpcApiProvider` | Abstract base for API providers (`registerMethods()`) |
 | `Prado\Web\Services\TRpcException` | An RPC fault carrying a protocol-level fault code |
-| `Prado\IO\Rpc\TRpcClient` | Client base: factory, HTTP POST transport (`THttpClient` on PRADO 4.4, PHP stream on 4.3), notification mode |
+| `Prado\IO\Rpc\TRpcClient` | Client base: factory, HTTP POST transport (PSR-18 `HttpClient` on PRADO 4.4, PHP stream on 4.3), notification mode |
 | `Prado\IO\Rpc\TJsonRpcClient` | JSON-RPC 2.0 client |
 | `Prado\IO\Rpc\TXmlRpcClient` | XML-RPC client |
 | `Prado\IO\Rpc\TXmlRpcCodec` | XML-RPC value encoding/decoding |
@@ -189,6 +189,7 @@ The package has its own 1.x release line and does not track the PRADO version. R
 
 - `composer.json` requires `pradosoft/prado` `^4.3.3@dev` (it was a dev dependency).
 - On PRADO 4.3, where there is no HTTP client, `TRpcClient` posts through a PHP stream. New: `TRpcClient::getHasHttpClient()`, protected `performStreamRequest()` and `parseStatusCode()`, and the error code `rpcclient_httpclient_unavailable`.
+- On PRADO 4.4 the transport is a PSR-18 client: new `getHttpClient()` / `setHttpClient()` take any `Psr\Http\Client\ClientInterface` and send a `Prado\IO\Http\TRequest`. `getDownloader()` / `setDownloader()` are deprecated aliases.
 - New `MEDIA_TYPE` constants on `TJsonRpcProtocol`, `TXmlRpcProtocol`, `TJsonRpcClient`, and `TXmlRpcClient` replace the 4.4-only `TMediaType` and `THttpHeaderName` references.
 - `TRpcService` skips CSRF validation on PRADO 4.3, which has no such property, and has a protected `resolveClass()`. Fixed: a provider given as a namespaced Composer class, and the default `Prado\Web\Services\TRpcServer` when not yet loaded, were rejected with `rpcservice_apiprovider_invalid` / `rpcservice_rpcserver_invalid`. Fixed: the 405 response for a non-POST request now sends `Allow: POST`.
 - `config/messages.txt` quotes placeholders with double quotes (`"{0}"`) instead of ICU-escaped apostrophes, which reads the same under PRADO 4.3 and 4.4.
