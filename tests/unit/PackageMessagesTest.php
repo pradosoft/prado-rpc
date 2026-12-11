@@ -77,11 +77,24 @@ class PackageMessagesTest extends PHPUnit\Framework\TestCase
 		}
 	}
 
+	/**
+	 * PRADO 4.4 formats a message file with ICU MessageFormat and PRADO 4.3 replaces
+	 * `{0}`, `{1}`, ... only. A message without an apostrophe beside a brace and without
+	 * a doubled apostrophe reads the same under both.
+	 */
+	public function testEveryMessageReadsTheSameOnPrado43And44(): void
+	{
+		foreach ($this->messages() as $code => $message) {
+			$this->assertStringNotContainsString("''", $message, "Message {$code} has an ICU-escaped apostrophe");
+			$this->assertDoesNotMatchRegularExpression("/'\\{|\\}'/", $message, "Message {$code} quotes a placeholder with apostrophes");
+		}
+	}
+
 	public function testMessageResolvesWithArguments(): void
 	{
 		$e = new TConfigurationException('rpcservice_apiprovider_invalid', 'Foo', 'customers');
 		$this->assertSame(
-			"RPC API provider class 'Foo' of provider 'customers' must extend Prado\\Web\\Services\\TRpcApiProvider.",
+			'RPC API provider class "Foo" of provider "customers" must extend Prado\\Web\\Services\\TRpcApiProvider.',
 			$e->getMessage()
 		);
 	}

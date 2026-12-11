@@ -13,8 +13,6 @@ use Prado\Collections\TMap;
 use Prado\Exceptions\TConfigurationException;
 use Prado\Exceptions\THttpException;
 use Prado\Prado;
-use Prado\Web\THttpHeaderName;
-use Prado\Web\TMediaType;
 use Prado\Xml\TXmlElement;
 
 /**
@@ -65,6 +63,7 @@ use Prado\Xml\TXmlElement;
  *
  * With {@see \Prado\TService::setEnableCsrfValidation() EnableCsrfValidation} on, a
  * request without a valid CSRF token is refused with HTTP 400. It is off by default.
+ * The property needs PRADO 4.4; PRADO 4.3 services have no CSRF validation.
  *
  * @author Robin J. Rogge <rrogge@bigpoint.net>
  * @since 3.2.0
@@ -85,8 +84,8 @@ class TRpcService extends \Prado\TService
 	 * @var array containing mimetype to protocol handler mappings
 	 */
 	protected $protocolHandlers = [
-		TMediaType::JSON => TJsonRpcProtocol::class,
-		TMediaType::XML_TEXT => TXmlRpcProtocol::class,
+		TJsonRpcProtocol::MEDIA_TYPE => TJsonRpcProtocol::class,
+		TXmlRpcProtocol::MEDIA_TYPE => TXmlRpcProtocol::class,
 	];
 
 	/**
@@ -109,7 +108,7 @@ class TRpcService extends \Prado\TService
 			throw new TConfigurationException('rpcservice_apiprovider_required', $providerId);
 		}
 
-		$_providerClassName = Prado::usingClass($_providerClass);
+		$_providerClassName = $this->resolveClass($_providerClass);
 		if (!is_string($_providerClassName) || !is_subclass_of($_providerClassName, self::BASE_API_PROVIDER)) {
 			throw new TConfigurationException('rpcservice_apiprovider_invalid', $_providerClass, $providerId);
 		}
@@ -118,7 +117,7 @@ class TRpcService extends \Prado\TService
 			$_rpcServerClass = self::BASE_RPC_SERVER;
 		}
 
-		$_rpcServerClassName = Prado::usingClass($_rpcServerClass);
+		$_rpcServerClassName = $this->resolveClass($_rpcServerClass);
 		if (!is_string($_rpcServerClassName) || ($_rpcServerClassName !== self::BASE_RPC_SERVER && !is_subclass_of($_rpcServerClassName, self::BASE_RPC_SERVER))) {
 			throw new TConfigurationException('rpcservice_rpcserver_invalid', $_rpcServerClass, $providerId);
 		}
@@ -131,6 +130,25 @@ class TRpcService extends \Prado\TService
 		}
 
 		return $_apiProvider;
+	}
+
+	/**
+	 * Resolves a configured class name to its PHP class name.
+	 *
+	 * {@see Prado::usingClass()} resolves a namespace path alias, a short class name of
+	 * the class map, and a loaded class. A namespaced class that is not loaded yet, such
+	 * as one Composer autoloads, is autoloaded here.
+	 * @param string $class the class in dot-notation or namespace format
+	 * @return null|false|string the PHP class name, false for a namespace directory, or null when the class is not found
+	 * @since 1.1.0
+	 */
+	protected function resolveClass(string $class): null|false|string
+	{
+		$className = Prado::usingClass($class);
+		if ($className === null && str_contains($class, '\\') && class_exists($class)) {
+			return ltrim($class, '\\');
+		}
+		return $className;
 	}
 
 	/**
@@ -192,7 +210,10 @@ class TRpcService extends \Prado\TService
 	 */
 	public function run()
 	{
-		$this->ensureCsrfToken();
+		// PRADO 4.3 has no CSRF validation on a service; it was added in PRADO 4.4.
+		if (method_exists($this, 'ensureCsrfToken')) {
+			$this->ensureCsrfToken();
+		}
 		$_request = $this->getRequest();
 
 		if (($_providerId = $_request->getServiceParameter()) == "") {
@@ -205,7 +226,7 @@ class TRpcService extends \Prado\TService
 
 		if (($_method = $_request->getRequestType()) != 'POST') {
 			$_response = $this->getResponse();
-			$_response->appendHeader(THttpHeaderName::Allow, 'POST');
+			$_response->appendHeader('Allow: POST');
 			throw new THttpException(405, 'rpcservice_method_not_post', $_method);
 		}
 

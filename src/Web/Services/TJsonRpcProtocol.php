@@ -11,7 +11,6 @@ namespace Prado\Web\Services;
 
 use Prado\Exceptions\THttpException;
 use Prado\Web\THttpResponse;
-use Prado\Web\TMediaType;
 use Prado\Web\Javascripts\TJavaScript;
 
 /**
@@ -28,6 +27,12 @@ use Prado\Web\Javascripts\TJavaScript;
  */
 class TJsonRpcProtocol extends TRpcProtocol
 {
+	/**
+	 * The media type of a JSON-RPC request and response.
+	 * @since 1.1.0
+	 */
+	public const MEDIA_TYPE = 'application/json';
+
 	/**
 	 * @var mixed request id from the current JSON-RPC call; null for notifications
 	 */
@@ -167,7 +172,7 @@ class TJsonRpcProtocol extends TRpcProtocol
 	 */
 	public function createResponseHeaders($response)
 	{
-		$response->setContentType(TMediaType::JSON);
+		$response->setContentType(self::MEDIA_TYPE);
 		$response->setCharset('UTF-8');
 	}
 

@@ -1,6 +1,6 @@
 # Client guide
 
-`Prado\IO\Rpc\TRpcClient` consumes a remote RPC server. It encodes a method call, sends it as an HTTP POST through the PRADO HTTP client, and decodes the response. Two protocols are available: `TJsonRpcClient` (JSON-RPC 1.0 and 2.0) and `TXmlRpcClient` (XML-RPC).
+`Prado\IO\Rpc\TRpcClient` consumes a remote RPC server. It encodes a method call, sends it as an HTTP POST, and decodes the response. The POST goes through the PRADO HTTP client on PRADO 4.4 and through a PHP stream on PRADO 4.3. Two protocols are available: `TJsonRpcClient` (JSON-RPC 1.0 and 2.0) and `TXmlRpcClient` (XML-RPC).
 
 ## Creating a client
 
@@ -61,14 +61,14 @@ $client->setIsNotification(false);           // back to normal calls
 
 ## Transport
 
-The transport is a `Prado\IO\HttpClient\THttpClient`, created on first use. Replace it to set timeouts, add headers, or enable caching.
+On PRADO 4.4 the transport is a PSR-18 client (`Psr\Http\Client\ClientInterface`). `getHttpClient()` creates a `Prado\IO\HttpClient\THttpClient` on first use. Replace it with `setHttpClient()` to set timeouts, add headers, enable caching, or use another PSR-18 client; `setHttpClient(null)` restores the default.
 
 ```php
 use Prado\IO\HttpClient\THttpClient;
 
-$transport = THttpClient::create();
+$transport = new THttpClient();
 $transport->setTimeout(5);
-$client->setDownloader($transport);
+$client->setHttpClient($transport);
 ```
 
 Response caching wraps the transport in `TCachedHttpClient`:
@@ -76,16 +76,37 @@ Response caching wraps the transport in `TCachedHttpClient`:
 ```php
 use Prado\IO\HttpClient\TCachedHttpClient;
 
-$client->setDownloader(new TCachedHttpClient(THttpClient::create(), $cache, 300));
+$client->setHttpClient(new TCachedHttpClient(new THttpClient(), $cache, 300));
 ```
 
+The request is a `Prado\IO\Http\TRequest` with a `Content-Type` header. A client exception (`Psr\Http\Client\ClientExceptionInterface`) and a response status outside 2xx both throw `TRpcClientRequestException`.
+
+`getDownloader()` and `setDownloader()` are deprecated aliases of `getHttpClient()` and `setHttpClient()`.
+
 Note that RPC calls are HTTP POST requests; a caching transport caches per the rules of its implementation, so apply it only to idempotent calls.
+
+### PRADO 4.3
+
+PRADO 4.3 has no HTTP client, so `THttpClient` and `TCachedHttpClient` do not exist there. The client posts through a PHP stream (`performStreamRequest()`, protected):
+
+- A connection failure throws `TRpcClientRequestException` with `Request failed ("<PHP warning>")`.
+- A non-2xx HTTP status throws `TRpcClientRequestException` with `Request failed ("HTTP <code>")`. After redirects, the status of the last response applies.
+- A stream that reports no HTTP status, such as `data://` or `file://`, is taken as success.
+- `getHttpClient()` and `setHttpClient()` throw a `TApplicationException` (`rpcclient_httpclient_unavailable`).
+
+`TRpcClient::getHasHttpClient()` returns whether the framework provides the PSR-18 `THttpClient`:
+
+```php
+if (TRpcClient::getHasHttpClient()) {
+    $client->setHttpClient($transport);
+}
+```
 
 ## Error handling
 
 | Condition | Exception |
 |---|---|
-| Connection failure, timeout, or non-2xx HTTP status | `TRpcClientRequestException` |
+| Connection failure, timeout, or non-2xx HTTP status (both transports) | `TRpcClientRequestException` |
 | Server fault, or an empty or unparseable response | `TRpcClientResponseException` |
 
 ```php
@@ -117,6 +138,8 @@ $xml->storeFile('report.pdf', new TXmlRpcBase64(file_get_contents('/path/report.
 
 ## Full example
 
+This example sets the HttpClient, so it needs PRADO 4.4. On PRADO 4.3, omit the `$transport` lines.
+
 ```php
 use Prado\IO\HttpClient\THttpClient;
 use Prado\IO\Rpc\TRpcClient;
@@ -125,9 +148,9 @@ use Prado\IO\Rpc\TRpcClientResponseException;
 
 $client = TRpcClient::create('json', 'https://api.example.com/rpc');
 
-$transport = THttpClient::create();
+$transport = new THttpClient();
 $transport->setTimeout(10);
-$client->setDownloader($transport);
+$client->setHttpClient($transport);
 
 try {
     $customer = $client->getCustomer(42);

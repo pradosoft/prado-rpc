@@ -11,6 +11,12 @@
 ## Overview
 Implements the XML-RPC server protocol for `TRpcService`. Uses the pure-PHP `TXmlRpcCodec` in place of PHP's removed `xmlrpc` extension.
 
+## Core Members
+
+| Member | Description |
+|---|---|
+| `MEDIA_TYPE` | const, `@since 1.1.0`; `'text/xml'`. |
+
 ## Core Methods
 
 | Method | Description |
@@ -18,7 +24,7 @@ Implements the XML-RPC server protocol for `TRpcService`. Uses the pure-PHP `TXm
 | `callMethod($payload)` | Decodes a `<methodCall>`, dispatches to the handler, encodes a `<methodResponse>`; faults become `<fault>` responses. |
 | `createErrorResponse(TRpcException $e)` | `TXmlRpcCodec::encodeFaultResponse(code, message)`. |
 | `encode($data)` / `decode($data)` | `TXmlRpcCodec::encodeResponse` / `decodeRequest`. |
-| `createResponseHeaders($response)` | `text/xml`, UTF-8. |
+| `createResponseHeaders($response)` | `MEDIA_TYPE` (`text/xml`), UTF-8. |
 
 ## Protocol details
 

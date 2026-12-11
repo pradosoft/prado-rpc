@@ -1,6 +1,6 @@
 # prado-rpc Documentation
 
-JSON-RPC and XML-RPC for the [PRADO PHP Framework](https://github.com/pradosoft/prado) (4.4+), as a server-side web service and a client library.
+JSON-RPC and XML-RPC for the [PRADO PHP Framework](https://github.com/pradosoft/prado) (4.3.3 and 4.4), as a server-side web service and a client library.
 
 ## Guides
 
@@ -9,7 +9,7 @@ JSON-RPC and XML-RPC for the [PRADO PHP Framework](https://github.com/pradosoft/
 | [Server](server.md) | Exposing an API with `TRpcService` and `TRpcApiProvider`; configuration, routing, custom servers |
 | [Client](client.md) | Calling a remote RPC server with `TRpcClient`; factory, notifications, transport, error handling |
 | [XML-RPC codec](xml-rpc-codec.md) | The pure-PHP `TXmlRpcCodec` that replaces PHP's removed `xmlrpc` extension; type mapping, base64, dates |
-| [Migration](migration.md) | Moving from the framework-bundled RPC classes to this package |
+| [Migration](migration.md) | Moving from the framework-bundled RPC classes (PRADO 4.3 and earlier) to this package |
 
 ## At a glance
 
